@@ -8,7 +8,9 @@ validating the output gate first: UTF-8 text, 1-1000 characters, not
 only white space, no leading or trailing white space, no carriage
 returns, no control characters, no U+2028/U+2029 line separators, no
 U+0085 next-line character, no zero-width characters, no byte order
-mark. Deterministic: Python standard library only, no network, no
+mark -- and the plan's content: exactly 7 day lines, each with its
+clock time, the 20-20-20 eye rest and the breathing reset, plus
+posture work somewhere in the plan. Deterministic: Python standard library only, no network, no
 randomness, no clock. The written file is read back and verified byte
 for byte against the validated plan.
 """
@@ -75,6 +77,32 @@ def validate(text):
     for line in text.split("\n"):
         if line != line.strip():
             raise ValueError("entry lines must not have leading/trailing space")
+    validate_content(text)
+
+
+def validate_content(text):
+    """Raise ValueError unless the plan covers the judge brief.
+
+    Seven day lines, each with its clock time in the workday; every day
+    carries the eye rest and the breathing reset; the plan as a whole
+    carries posture work. A plan missing one of these would lose on the
+    judge's first criterion, so the program refuses to write it.
+    """
+    lines = text.split("\n")
+    days = [ln for ln in lines if ln.startswith("Day ")]
+    if len(days) != 7:
+        raise ValueError("plan must have exactly 7 day lines, got %d" % len(days))
+    for i, ln in enumerate(days, start=1):
+        if not ln.startswith("Day %d \u2014 " % i):
+            raise ValueError("day line %d must start 'Day %d \u2014 '" % (i, i))
+        if "(" not in ln or ")" not in ln:
+            raise ValueError("day %d must name its time in the workday" % i)
+        if "20-20-20" not in ln:
+            raise ValueError("day %d must include the 20-20-20 eye rest" % i)
+        if "breathe" not in ln:
+            raise ValueError("day %d must include the breathing reset" % i)
+    if "sit tall" not in text and "chin tucks" not in text:
+        raise ValueError("plan must include posture work")
 
 
 def main():
